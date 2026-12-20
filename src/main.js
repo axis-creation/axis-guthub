@@ -63,6 +63,14 @@ let activeGallery = null;
 let activeImageIndex = 0;
 let lastGalleryTrigger = null;
 
+document.querySelectorAll("[data-fallback-src]").forEach((image) => {
+  image.addEventListener("error", () => {
+    if (image.dataset.fallbackApplied) return;
+    image.dataset.fallbackApplied = "true";
+    image.src = image.dataset.fallbackSrc;
+  });
+});
+
 const updateHeader = () => {
   const darkHeader = hero.getBoundingClientRect().bottom > header.offsetHeight + 20;
   header.classList.toggle("on-dark", darkHeader);
@@ -93,6 +101,448 @@ navigation.querySelectorAll("a").forEach((link) => link.addEventListener("click"
 document.addEventListener("keydown", (event) => {
   if (event.key === "Escape") closeNavigation();
 });
+
+const comparisonControl = document.querySelector("#comparison-control");
+const comparisonFrame = document.querySelector(".comparison__frame");
+comparisonControl.addEventListener("input", () => {
+  const split = Number(comparisonControl.value);
+  comparisonFrame.style.setProperty("--split", `${split}%`);
+  comparisonControl.setAttribute(
+    "aria-valuetext",
+    `Մինչև՝ ձախ պատկերը ${split} տոկոս, հետո՝ մնացած հատվածը։`,
+  );
+});
+
+const robot = document.querySelector("#robot-companion");
+const robotButton = robot.querySelector(".robot-companion__button");
+const robotSpeech = document.querySelector("#robot-speech");
+const robotMessages = [
+  "Ի՞նչ է եղել",
+  "Եթե հարցեր ունեք զանգահարեք 033322258",
+  "Ուղղակի սեղմու՞մ եք",
+  "Եղավ",
+];
+const robotCorners = ["bottom-right", "bottom-left", "top-left", "top-right"];
+let nextRobotMessage = 0;
+let currentRobotCorner = 0;
+let flightDwellTimer = 0;
+let robotFlightTween = null;
+let robotSpeechTimer = 0;
+let robotSpeechExpiresAt = 0;
+let robotScrollFrame = 0;
+let robotScrollStopTimer = 0;
+let robotResizeFrame = 0;
+let previousScrollY = window.scrollY;
+let robotIsScrolling = false;
+const blockedRobotSections = new Set();
+
+const robotCanMove = () => (
+  !document.hidden
+  && !reducedMotionPreference.matches
+  && robot.dataset.obstructing !== "true"
+  && !document.body.classList.contains("navigation-open")
+);
+
+const getRobotBounds = (margin) => {
+  const right = Math.max(margin, window.innerWidth - robot.offsetWidth - margin);
+  const bottom = Math.max(margin, window.innerHeight - robot.offsetHeight - margin);
+  const top = Math.min(
+    Math.max(margin, header.getBoundingClientRect().bottom + margin),
+    bottom,
+  );
+
+  return {
+    left: margin,
+    right,
+    top,
+    bottom,
+  };
+};
+
+const getRobotCorners = () => {
+  const bounds = getRobotBounds(16);
+  return [
+    { x: bounds.right, y: bounds.bottom },
+    { x: bounds.left, y: bounds.bottom },
+    { x: bounds.left, y: bounds.top },
+    { x: bounds.right, y: bounds.top },
+  ];
+};
+
+const setRobotStill = (phase) => {
+  robot.dataset.motion = "still";
+  robot.dataset.phase = phase;
+};
+
+const placeRobotAtCorner = (cornerIndex) => {
+  const corner = getRobotCorners()[cornerIndex];
+  currentRobotCorner = cornerIndex;
+  robot.dataset.corner = robotCorners[cornerIndex];
+  robot.style.left = `${corner.x}px`;
+  robot.style.top = `${corner.y}px`;
+  robot.style.right = "auto";
+  robot.style.bottom = "auto";
+  gsap.set(robot, { x: 0, y: 0 });
+};
+
+const settleFlightAtNearestCorner = () => {
+  if (!robotFlightTween) return;
+
+  const rect = robot.getBoundingClientRect();
+  const currentPosition = { x: rect.left, y: rect.top };
+  const corners = getRobotCorners();
+  const nearestCorner = corners.reduce((nearest, corner, index) => {
+    const distance = (corner.x - currentPosition.x) ** 2 + (corner.y - currentPosition.y) ** 2;
+    return distance < nearest.distance ? { index, distance } : nearest;
+  }, { index: currentRobotCorner, distance: Number.POSITIVE_INFINITY });
+
+  robotFlightTween.kill();
+  robotFlightTween = null;
+  placeRobotAtCorner(nearestCorner.index);
+};
+
+const clearFlightDwell = () => {
+  window.clearTimeout(flightDwellTimer);
+  flightDwellTimer = 0;
+};
+
+const cubicBezierPoint = (start, controlOne, controlTwo, end, progress) => {
+  const inverse = 1 - progress;
+  const inverseSquared = inverse ** 2;
+  const progressSquared = progress ** 2;
+
+  return {
+    x: (inverseSquared * inverse * start.x)
+      + (3 * inverseSquared * progress * controlOne.x)
+      + (3 * inverse * progressSquared * controlTwo.x)
+      + (progressSquared * progress * end.x),
+    y: (inverseSquared * inverse * start.y)
+      + (3 * inverseSquared * progress * controlOne.y)
+      + (3 * inverse * progressSquared * controlTwo.y)
+      + (progressSquared * progress * end.y),
+  };
+};
+
+const createCornerFlightPath = (start, target) => {
+  const bounds = getRobotBounds(8);
+  const deltaX = target.x - start.x;
+  const deltaY = target.y - start.y;
+  const distance = Math.max(1, Math.hypot(deltaX, deltaY));
+  const directionX = deltaX / distance;
+  const directionY = deltaY / distance;
+  const perpendicularX = -directionY;
+  const perpendicularY = directionX;
+  const midpointX = (start.x + target.x) / 2;
+  const midpointY = (start.y + target.y) / 2;
+  const centerX = (bounds.left + bounds.right) / 2;
+  const centerY = (bounds.top + bounds.bottom) / 2;
+  const inwardArc = (perpendicularX * (centerX - midpointX))
+    + (perpendicularY * (centerY - midpointY));
+  const arcSide = Math.abs(inwardArc) < 1
+    ? (Math.random() < 0.5 ? -1 : 1)
+    : Math.sign(inwardArc);
+  const arc = Math.min(46, Math.max(10, distance * 0.16))
+    * (0.72 + Math.random() * 0.56)
+    * arcSide;
+  const wobble = (Math.random() - 0.5) * Math.min(28, Math.max(10, distance * 0.09));
+  const overshoot = Math.min(12, Math.max(5, distance * 0.03));
+  const at = (fraction, lateral = 0, forward = 0) => ({
+    x: start.x + deltaX * fraction + perpendicularX * lateral + directionX * forward,
+    y: start.y + deltaY * fraction + perpendicularY * lateral + directionY * forward,
+  });
+  const clamp = (point) => ({
+    x: Math.max(bounds.left, Math.min(point.x, bounds.right)),
+    y: Math.max(bounds.top, Math.min(point.y, bounds.bottom)),
+  });
+
+  return [
+    start,
+    clamp(at(0.2, arc * 0.8)),
+    clamp(at(0.47, arc * 0.56 + wobble)),
+    clamp(at(0.75, -arc * 0.18 + wobble * 0.35)),
+    clamp(at(1, wobble * 0.12, overshoot)),
+    target,
+  ];
+};
+
+const getCornerFlightPoint = (points, progress) => {
+  const segmentCount = points.length - 1;
+  const scaledProgress = progress * segmentCount;
+  const segmentIndex = Math.min(Math.floor(scaledProgress), segmentCount - 1);
+  const segmentProgress = scaledProgress - segmentIndex;
+  const previous = points[Math.max(0, segmentIndex - 1)];
+  const start = points[segmentIndex];
+  const end = points[segmentIndex + 1];
+  const next = points[Math.min(points.length - 1, segmentIndex + 2)];
+  const controlOne = {
+    x: start.x + (end.x - previous.x) / 6,
+    y: start.y + (end.y - previous.y) / 6,
+  };
+  const controlTwo = {
+    x: end.x - (next.x - start.x) / 6,
+    y: end.y - (next.y - start.y) / 6,
+  };
+
+  return cubicBezierPoint(start, controlOne, controlTwo, end, segmentProgress);
+};
+
+const pauseRobotMotion = (phase) => {
+  clearFlightDwell();
+  window.clearTimeout(robotScrollStopTimer);
+  robotScrollStopTimer = 0;
+  if (robotScrollFrame) window.cancelAnimationFrame(robotScrollFrame);
+  robotScrollFrame = 0;
+  robotIsScrolling = false;
+  previousScrollY = window.scrollY;
+  if (robotFlightTween) {
+    settleFlightAtNearestCorner();
+  } else {
+    gsap.set(robot, { x: 0, y: 0 });
+  }
+  setRobotStill(phase);
+};
+
+const startCornerFlight = () => {
+  flightDwellTimer = 0;
+  if (!robotCanMove() || robotIsScrolling || robotFlightTween) return;
+
+  const nextCorner = (currentRobotCorner + 1) % robotCorners.length;
+  const target = getRobotCorners()[nextCorner];
+  const startX = Number.parseFloat(robot.style.left);
+  const startY = Number.parseFloat(robot.style.top);
+  const start = { x: startX, y: startY };
+  const path = createCornerFlightPath(start, target);
+  const flightProgress = { value: 0 };
+
+  robot.dataset.motion = "flight";
+  robot.dataset.phase = "flight";
+  robotFlightTween = gsap.to(flightProgress, {
+    value: 1,
+    duration: 1.8,
+    ease: "sine.inOut",
+    overwrite: true,
+    onUpdate: () => {
+      const position = getCornerFlightPoint(path, flightProgress.value);
+      const bounds = getRobotBounds(8);
+      const x = Math.max(bounds.left, Math.min(position.x, bounds.right));
+      const y = Math.max(bounds.top, Math.min(position.y, bounds.bottom));
+      gsap.set(robot, { x: x - startX, y: y - startY });
+    },
+    onComplete: () => {
+      robotFlightTween = null;
+      placeRobotAtCorner(nextCorner);
+      if (robotCanMove()) {
+        scheduleCornerFlight();
+      } else {
+        setRobotStill("paused");
+      }
+    },
+  });
+};
+
+function scheduleCornerFlight() {
+  clearFlightDwell();
+  if (!robotCanMove() || robotIsScrolling || robotFlightTween) {
+    const phase = reducedMotionPreference.matches ? "parked" : document.hidden ? "paused" : "blocked";
+    setRobotStill(phase);
+    return;
+  }
+
+  setRobotStill("dwell");
+  flightDwellTimer = window.setTimeout(startCornerFlight, 10000);
+}
+
+const finishRobotScroll = () => {
+  robotScrollStopTimer = 0;
+  if (!robotIsScrolling) return;
+
+  robotIsScrolling = false;
+  if (robotFlightTween) settleFlightAtNearestCorner();
+  setRobotStill("stopped");
+  scheduleCornerFlight();
+};
+
+const updateRobotFromScroll = () => {
+  robotScrollFrame = 0;
+  const currentScrollY = window.scrollY;
+  const scrollDelta = currentScrollY - previousScrollY;
+  previousScrollY = currentScrollY;
+  if (Math.abs(scrollDelta) < 1 || !robotCanMove()) return;
+
+  if (!robotIsScrolling) {
+    robotIsScrolling = true;
+    clearFlightDwell();
+    if (robotFlightTween) settleFlightAtNearestCorner();
+  }
+
+  robot.dataset.phase = "scroll";
+  robot.dataset.motion = scrollDelta > 0 ? "down" : "up";
+  window.clearTimeout(robotScrollStopTimer);
+  robotScrollStopTimer = window.setTimeout(finishRobotScroll, 140);
+};
+
+window.addEventListener("scroll", () => {
+  if (!robotScrollFrame) {
+    robotScrollFrame = window.requestAnimationFrame(updateRobotFromScroll);
+  }
+}, { passive: true });
+
+const positionRobotSpeech = () => {
+  if (robotSpeech.hidden) return;
+
+  const margin = 12;
+  const headerBottom = header.getBoundingClientRect().bottom;
+  const viewportWidth = document.documentElement.clientWidth || window.innerWidth;
+  const viewportHeight = document.documentElement.clientHeight || window.innerHeight;
+  const headerSafeTop = Math.max(margin, headerBottom + margin);
+  const availableHeight = Math.max(1, viewportHeight - margin * 2);
+
+  robotSpeech.style.visibility = "hidden";
+  robotSpeech.style.left = "12px";
+  robotSpeech.style.top = "12px";
+  robotSpeech.style.maxHeight = `${availableHeight}px`;
+  robotSpeech.style.overflowY = "auto";
+  const bubble = robotSpeech.getBoundingClientRect();
+  const robotRect = robot.getBoundingClientRect();
+  const maxTop = Math.max(margin, viewportHeight - bubble.height - margin);
+  const safeTop = Math.min(headerSafeTop, maxTop);
+  const maxLeft = Math.max(margin, viewportWidth - bubble.width - margin);
+  let left = robotRect.left + (robotRect.width - bubble.width) / 2;
+  const aboveTop = robotRect.top - bubble.height - margin;
+  const belowTop = robotRect.bottom + margin;
+  let top = aboveTop;
+
+  if (aboveTop < safeTop || aboveTop > maxTop) {
+    if (belowTop <= maxTop) {
+      top = belowTop;
+    } else {
+      top = robotRect.top + (robotRect.height - bubble.height) / 2;
+      const rightLeft = robotRect.right + margin;
+      const leftLeft = robotRect.left - bubble.width - margin;
+      if (rightLeft <= maxLeft) {
+        left = rightLeft;
+      } else if (leftLeft >= margin) {
+        left = leftLeft;
+      }
+    }
+  }
+
+  robotSpeech.style.left = `${Math.max(margin, Math.min(left, maxLeft))}px`;
+  robotSpeech.style.top = `${Math.max(safeTop, Math.min(top, maxTop))}px`;
+  robotSpeech.style.visibility = "";
+};
+
+const hideRobotSpeech = () => {
+  window.clearTimeout(robotSpeechTimer);
+  robotSpeechTimer = 0;
+  robotSpeechExpiresAt = 0;
+  robotSpeech.textContent = "";
+  robotSpeech.hidden = true;
+};
+
+const scheduleRobotSpeechDismissal = () => {
+  window.clearTimeout(robotSpeechTimer);
+  robotSpeechTimer = 0;
+  if (robotSpeech.hidden || !robotSpeechExpiresAt || document.hidden) return;
+
+  const remaining = robotSpeechExpiresAt - Date.now();
+  if (remaining <= 0) {
+    hideRobotSpeech();
+  } else {
+    robotSpeechTimer = window.setTimeout(hideRobotSpeech, remaining);
+  }
+};
+
+robotButton.addEventListener("click", () => {
+  window.clearTimeout(robotSpeechTimer);
+  robotSpeech.textContent = robotMessages[nextRobotMessage];
+  robotSpeech.hidden = false;
+  robotSpeechExpiresAt = Date.now() + 3000;
+  nextRobotMessage = (nextRobotMessage + 1) % robotMessages.length;
+  positionRobotSpeech();
+  scheduleRobotSpeechDismissal();
+});
+
+document.addEventListener("visibilitychange", () => {
+  if (document.hidden) {
+    window.clearTimeout(robotSpeechTimer);
+    robotSpeechTimer = 0;
+    pauseRobotMotion("paused");
+    return;
+  }
+
+  previousScrollY = window.scrollY;
+  scheduleRobotSpeechDismissal();
+  if (reducedMotionPreference.matches) {
+    setRobotStill("parked");
+  } else {
+    scheduleCornerFlight();
+  }
+});
+
+reducedMotionPreference.addEventListener("change", () => {
+  if (reducedMotionPreference.matches) {
+    pauseRobotMotion("parked");
+  } else {
+    scheduleCornerFlight();
+  }
+});
+
+if ("IntersectionObserver" in window) {
+  const robotVisibilityObserver = new IntersectionObserver((entries) => {
+    entries.forEach((entry) => {
+      if (entry.isIntersecting) {
+        blockedRobotSections.add(entry.target);
+      } else {
+        blockedRobotSections.delete(entry.target);
+      }
+    });
+
+    const blocked = blockedRobotSections.size > 0 || document.body.classList.contains("navigation-open");
+    const wasBlocked = robot.dataset.obstructing === "true";
+    robot.dataset.obstructing = String(blocked);
+    if (blocked && !wasBlocked) {
+      pauseRobotMotion("blocked");
+    } else if (!blocked && wasBlocked) {
+      scheduleCornerFlight();
+    }
+  }, { threshold: 0.05 });
+  robotVisibilityObserver.observe(document.querySelector("#contact"));
+  robotVisibilityObserver.observe(document.querySelector(".site-footer"));
+}
+
+const robotNavigationObserver = new MutationObserver(() => {
+  const blocked = blockedRobotSections.size > 0 || document.body.classList.contains("navigation-open");
+  const wasBlocked = robot.dataset.obstructing === "true";
+  robot.dataset.obstructing = String(blocked);
+  if (blocked && !wasBlocked) {
+    pauseRobotMotion("blocked");
+  } else if (!blocked && wasBlocked) {
+    scheduleCornerFlight();
+  }
+});
+robotNavigationObserver.observe(document.body, { attributes: true, attributeFilter: ["class"] });
+
+window.addEventListener("resize", () => {
+  if (robotResizeFrame) return;
+  robotResizeFrame = window.requestAnimationFrame(() => {
+    robotResizeFrame = 0;
+    if (robotFlightTween) {
+      settleFlightAtNearestCorner();
+      scheduleCornerFlight();
+    } else {
+      placeRobotAtCorner(currentRobotCorner);
+    }
+    positionRobotSpeech();
+  });
+}, { passive: true });
+
+placeRobotAtCorner(currentRobotCorner);
+if (reducedMotionPreference.matches) {
+  setRobotStill("parked");
+} else if (!document.hidden) {
+  scheduleCornerFlight();
+}
 
 document.querySelectorAll(".filter-button").forEach((button) => {
   button.addEventListener("click", () => {
@@ -126,7 +576,9 @@ const openGallery = (galleryKey, trigger) => {
   galleryCategory.textContent = activeGallery.category;
   galleryTitle.textContent = activeGallery.title;
   showGalleryImage();
+  pointerWithinComparison = false;
   galleryDialog.showModal();
+  syncViewerCursorMode();
   document.querySelector(".gallery-dialog__close").focus();
 };
 
@@ -145,7 +597,14 @@ document.querySelector(".gallery-control--next").addEventListener("click", () =>
 });
 
 document.querySelector(".gallery-dialog__close").addEventListener("click", () => galleryDialog.close());
-galleryDialog.addEventListener("close", () => lastGalleryTrigger?.focus());
+galleryDialog.addEventListener("click", (event) => {
+  if (event.target === galleryDialog) galleryDialog.close();
+});
+galleryDialog.addEventListener("close", () => {
+  pointerWithinComparison = comparisonFrame.matches(":hover");
+  syncViewerCursorMode();
+  lastGalleryTrigger?.focus();
+});
 
 document.addEventListener("keydown", (event) => {
   if (!galleryDialog.open) return;
@@ -215,15 +674,42 @@ form.addEventListener("submit", (event) => {
 
 const cursorMedia = window.matchMedia("(pointer: fine) and (hover: hover) and (min-width: 861px)");
 const cursor = document.querySelector(".custom-cursor");
-const updateCursorFallback = () => {
-  if (!cursorMedia.matches || reducedMotionPreference.matches) {
-    document.body.classList.remove("has-custom-cursor");
-  }
+let customCursorTrackingReady = false;
+let pointerWithinComparison = false;
+const syncViewerCursorMode = () => {
+  const viewerActive = galleryDialog.open || pointerWithinComparison;
+  document.body.classList.toggle("native-viewer-cursor", viewerActive);
+  document.body.classList.toggle(
+    "has-custom-cursor",
+    customCursorTrackingReady
+      && cursorMedia.matches
+      && !reducedMotionPreference.matches
+      && !viewerActive,
+  );
 };
-cursorMedia.addEventListener("change", updateCursorFallback);
-reducedMotionPreference.addEventListener("change", updateCursorFallback);
+comparisonFrame.addEventListener("pointerenter", () => {
+  pointerWithinComparison = true;
+  syncViewerCursorMode();
+});
+comparisonFrame.addEventListener("pointerleave", () => {
+  pointerWithinComparison = false;
+  syncViewerCursorMode();
+});
+comparisonControl.addEventListener("pointerdown", () => {
+  pointerWithinComparison = true;
+  syncViewerCursorMode();
+});
+const finishComparisonPointerInteraction = () => {
+  pointerWithinComparison = comparisonFrame.matches(":hover");
+  syncViewerCursorMode();
+};
+comparisonControl.addEventListener("pointerup", finishComparisonPointerInteraction);
+comparisonControl.addEventListener("pointercancel", finishComparisonPointerInteraction);
+cursorMedia.addEventListener("change", syncViewerCursorMode);
+reducedMotionPreference.addEventListener("change", syncViewerCursorMode);
 if (cursorMedia.matches && !reducedMotion) {
-  document.body.classList.add("has-custom-cursor");
+  customCursorTrackingReady = true;
+  syncViewerCursorMode();
   let pointerX = window.innerWidth / 2;
   let pointerY = window.innerHeight / 2;
   let cursorX = pointerX;

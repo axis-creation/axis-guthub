@@ -12,6 +12,9 @@
     <link rel="icon" type="image/png" href="./assets/logo-black.png" />
   </head>
   <body>
+    <div class="ambient-particles" aria-hidden="true">
+      <i></i><i></i><i></i><i></i>
+    </div>
     <div class="custom-cursor" aria-hidden="true">
       <svg viewBox="0 0 42 42" focusable="false">
         <circle cx="21" cy="21" r="13.5"></circle>
@@ -69,7 +72,7 @@
             <span>Դիտել ընտրված աշխատանքները</span><span aria-hidden="true">↘</span>
           </a>
         </div>
-        <div class="hero__index" aria-hidden="true"><span>ԵՐԵՎԱՆ</span><span>01 — 03</span></div>
+        <div class="hero__index" aria-hidden="true"><span>ԵՐԵՎԱՆ</span><span>01 — 05</span></div>
         <a class="hero__scroll" href="#approach" aria-label="Անցնել հաջորդ բաժին">
           <span aria-hidden="true"></span>
         </a>
@@ -90,16 +93,66 @@
             </p>
           </div>
           <figure class="approach__image image-frame" data-reveal>
-            <img src="./assets/residential/home-06.jpg" alt="Բնակելի ինտերիերի հանգիստ, բնական նյութերով լուծում" loading="lazy" />
-            <figcaption><span>01 / 02</span><span>Բնակելի տարածք</span></figcaption>
+            <img
+              src="./assets/project-comparison/section-01.jpg"
+              data-fallback-src="./assets/residential/home-06.jpg"
+              alt="Բնակելի տարածքի լուսավոր հյուրասենյակի ինտերիեր"
+              loading="lazy"
+            />
+            <figcaption><span>01 / 05</span><span>Հյուրասենյակի ինտերիեր</span></figcaption>
           </figure>
+        </div>
+      </section>
+
+      <section class="before-after section-pad" id="before-after" aria-labelledby="before-after-title">
+        <div class="page-shell">
+          <div class="before-after__heading" data-reveal>
+            <div>
+              <div class="section-marker"><span>02</span><span>ՄԻՆՉԵՎ ԵՎ ՀԵՏՈ</span></div>
+              <h2 id="before-after-title">Տարածքը՝ փոփոխության <em>երկու փուլում։</em></h2>
+            </div>
+            <p>Քաշեք բաժանարար գիծը կամ օգտագործեք ստեղնաշարի սլաքները՝ նույն սենյակը երկու վիճակով դիտելու համար։</p>
+          </div>
+          <div class="comparison__frame" data-reveal>
+            <img
+              class="comparison__image comparison__after"
+              src="./assets/project-comparison/after.jpg"
+              data-fallback-src="./assets/residential/home-01.jpg"
+              alt="Հյուրասենյակ՝ նախագծի ավարտից հետո"
+              draggable="false"
+            />
+            <div class="comparison__before">
+              <img
+                class="comparison__image"
+                src="./assets/project-comparison/before.jpg"
+                data-fallback-src="./assets/residential/home-06.jpg"
+                alt="Նույն տարածքը՝ վերանորոգումից առաջ"
+                draggable="false"
+              />
+            </div>
+            <span class="comparison__label comparison__label--before" aria-hidden="true">ՄԻՆՉԵՎ</span>
+            <span class="comparison__label comparison__label--after" aria-hidden="true">ՀԵՏՈ</span>
+            <div class="comparison__divider" aria-hidden="true">
+              <span class="comparison__handle">↔</span>
+            </div>
+            <input
+              class="comparison__control"
+              id="comparison-control"
+              type="range"
+              min="0"
+              max="100"
+              value="50"
+              aria-label="Համեմատել տարածքը նախագծից առաջ և հետո"
+              aria-valuetext="Մինչև և հետո՝ կիսով չափ"
+            />
+          </div>
         </div>
       </section>
 
       <section class="services section-pad" id="services" aria-labelledby="services-title">
         <div class="page-shell">
           <div class="section-heading" data-reveal>
-            <div class="section-marker"><span>02</span><span>ԾԱՌԱՅՈՒԹՅՈՒՆՆԵՐ</span></div>
+            <div class="section-marker"><span>03</span><span>ԾԱՌԱՅՈՒԹՅՈՒՆՆԵՐ</span></div>
             <h2 id="services-title">Մտահղացումից<br />մինչև իրականացում</h2>
             <p>Համակարգված աշխատանք՝ մեկ գաղափարի շուրջ, ճարտարապետական հայեցակարգից մինչև տեղում վերահսկողություն։</p>
           </div>
@@ -148,7 +201,7 @@
         <div class="page-shell">
           <div class="portfolio__heading" data-reveal>
             <div>
-              <div class="section-marker"><span>03</span><span>ԸՆՏՐՎԱԾ ԱՇԽԱՏԱՆՔՆԵՐ</span></div>
+              <div class="section-marker"><span>04</span><span>ԸՆՏՐՎԱԾ ԱՇԽԱՏԱՆՔՆԵՐ</span></div>
               <h2 id="portfolio-title">Տարբեր մասշտաբներ,<br /><em>նույն ուշադրությունը։</em></h2>
             </div>
             <p>Յուրաքանչյուր նախագիծ սկսվում է իր միջավայրից և ավարտվում՝ մանրուքների նկատմամբ հետևողականությամբ։</p>
@@ -200,7 +253,7 @@
       <section class="contact section-pad" id="contact" aria-labelledby="contact-title">
         <div class="page-shell contact__grid">
           <div class="contact__intro" data-reveal>
-            <div class="section-marker"><span>04</span><span>ԿԱՊ</span></div>
+            <div class="section-marker"><span>05</span><span>ԿԱՊ</span></div>
             <h2 id="contact-title">Սկսենք<br /><em>զրույցից։</em></h2>
             <p>Նկարագրեք ձեր գաղափարը կամ խնդիրը։ Կվերադառնանք ձեզ՝ քննարկումը շարունակելու համար։</p>
             <div class="contact-details">
@@ -250,6 +303,12 @@
       <div class="page-shell footer__bottom">
         <span>© AXIS of Creation</span>
         <span>Երևան, Հայաստան</span>
+        <a
+          href="https://www.instagram.com/axisstudi_o/"
+          target="_blank"
+          rel="noopener noreferrer"
+          aria-label="Բացել AXIS of Creation-ի Instagram էջը՝ axisstudi_o"
+        >axisstudi_o ↗</a>
       </div>
     </footer>
 
@@ -272,6 +331,30 @@
         <span>Օգտագործեք սլաքները՝ պատկերները դիտելու համար</span>
       </div>
     </dialog>
+
+    <div
+      class="robot-companion"
+      id="robot-companion"
+      data-motion="still"
+      data-phase="dwell"
+      data-corner="bottom-right"
+      data-obstructing="false"
+    >
+      <button
+        class="robot-companion__button"
+        type="button"
+        aria-label="Ցուցադրել ռոբոտի ուղերձը"
+        aria-controls="robot-speech"
+        aria-describedby="robot-speech"
+      >
+        <span class="robot-companion__sprite robot-companion__sprite--still" aria-hidden="true"></span>
+        <span class="robot-companion__sprite robot-companion__sprite--parkour-one" aria-hidden="true"></span>
+        <span class="robot-companion__sprite robot-companion__sprite--parkour-two" aria-hidden="true"></span>
+        <span class="robot-companion__sprite robot-companion__sprite--parkour-three" aria-hidden="true"></span>
+        <span class="robot-companion__sprite robot-companion__sprite--jetpack" aria-hidden="true"></span>
+      </button>
+    </div>
+    <p class="robot-companion__speech" id="robot-speech" role="status" aria-live="polite" aria-atomic="true" hidden></p>
 
     <script type="module" src="/src/main.js"></script>
   </body>
