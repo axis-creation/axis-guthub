@@ -1,0 +1,7 @@
+node_modules/
+dist/
+/post 1 An/
+/Temu/
+/*.pdf
+/*.mp4
+/*.png
