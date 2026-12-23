@@ -72,15 +72,110 @@
             <span>Դիտել ընտրված աշխատանքները</span><span aria-hidden="true">↘</span>
           </a>
         </div>
-        <div class="hero__index" aria-hidden="true"><span>ԵՐԵՎԱՆ</span><span>01 — 05</span></div>
+        <div class="hero__index" aria-hidden="true"><span>ԵՐԵՎԱՆ</span><span>01 — 08</span></div>
         <a class="hero__scroll" href="#approach" aria-label="Անցնել հաջորդ բաժին">
           <span aria-hidden="true"></span>
         </a>
       </section>
 
+        <section class="exterior-showcase" id="exterior" aria-labelledby="exterior-title">
+          <img class="exterior-showcase__background" src="./assets/ex/exterior-background.jpg" alt="" />
+          <div class="exterior-showcase__shade" aria-hidden="true"></div>
+          <div class="page-shell exterior-showcase__content">
+            <div class="section-marker"><span>02</span><span>ԱՐՏԱՔԻՆ ՃԱՐՏԱՐԱՊԵՏՈՒԹՅՈՒՆ</span></div>
+            <h1 id="exterior-title">Ճարտարապետություն՝<br /><em>լանդշաֆտի հետ։</em></h1>
+            <p>Տան ծավալը, բնական միջավայրը և առօրյա շարժումը՝ մեկ ամբողջական գաղափարի մեջ։</p>
+            <button class="text-link text-link--light" type="button" data-open-gallery="exterior">
+              <span>Դիտել արտաքին նախագծի պատկերաշարը</span><span aria-hidden="true">↗</span>
+            </button>
+          </div>
+          <div class="page-shell showcase-gallery">
+            <div class="showcase-gallery__heading">
+              <span class="eyebrow">ՇԱՊԻԿ · ԱՐՏԱՔԻՆ ՏԵՍՔԵՐ</span>
+              <span>Սեղմեք՝ մնացած 8 պատկերները բացելու համար</span>
+            </div>
+            <div class="showcase-grid" id="exterior-gallery" data-gallery-grid="exterior"></div>
+          </div>
+        </section>
+
+        <section class="immersive-showcase section-pad" id="immersive" aria-labelledby="immersive-title">
+          <div class="page-shell">
+            <div class="section-heading immersive-showcase__heading">
+              <div>
+                <div class="section-marker"><span>03</span><span>360° ԴԻՏՈՒՄ</span></div>
+                <h2 id="immersive-title">Տարածքը՝<br /><em>ներսից զգալու համար։</em></h2>
+              </div>
+              <p>Շրջեք դիտանկյունը և ուսումնասիրեք տարածքը ձեր ընտրած ուղղությամբ։</p>
+            </div>
+            <div class="immersive-frame">
+              <div
+                class="panorama-viewer"
+                id="panorama-viewer"
+                data-panorama-viewer
+                role="region"
+                tabindex="0"
+                aria-label="360 աստիճանի ինտերակտիվ համայնապատկեր"
+                aria-describedby="panorama-viewer-hint"
+                aria-keyshortcuts="ArrowLeft ArrowRight ArrowUp ArrowDown Home"
+              >
+                <canvas class="panorama-viewer__canvas" data-panorama-canvas aria-hidden="true"></canvas>
+                <img
+                  class="panorama-viewer__image"
+                  src="./assets/ax1.jpg"
+                  alt="Ժամանակակից ինտերիերի 360° համայնապատկեր՝ շրջանաձև առաստաղով և քաղաքային տեսարանով"
+                  fetchpriority="high"
+                  draggable="false"
+                />
+                <span class="panorama-viewer__hint" id="panorama-viewer-hint">
+                  Քաշեք պատկերը՝ դիտելու ուղղությունը փոխելու համար․ սլաքները շարժում են տեսքը, Home-ը՝ վերականգնում։
+                </span>
+                <span class="panorama-viewer__fallback" data-panorama-fallback hidden>
+                  Համայնապատկերը հասանելի չէ այս պահին։
+                </span>
+              </div>
+              <div class="panorama-controls" role="group" aria-label="Համայնապատկերի կառավարում">
+                <label class="panorama-controls__zoom" for="panorama-zoom">
+                  <span>Մոտեցում</span>
+                  <input
+                    id="panorama-zoom"
+                    data-panorama-zoom
+                    type="range"
+                    min="1"
+                    max="2.4"
+                    step="0.1"
+                    value="1"
+                  />
+                  <output id="panorama-zoom-value" for="panorama-zoom">1×</output>
+                </label>
+                <button class="panorama-controls__reset" type="button" data-panorama-reset>
+                  Վերականգնել տեսքը
+                </button>
+              </div>
+              <p class="panorama-status" id="panorama-status" role="status" aria-live="polite" aria-atomic="true"></p>
+            </div>
+          </div>
+        </section>
+
+        <section class="interior-showcase section-pad" id="interior" aria-labelledby="interior-title">
+          <div class="page-shell">
+            <div class="section-heading interior-showcase__heading">
+              <div>
+                <div class="section-marker"><span>04</span><span>ՆԵՐՔԻՆ ՃԱՐՏԱՐԱՊԵՏՈՒԹՅՈՒՆ</span></div>
+                <h2 id="interior-title">Լույս, նյութ,<br /><em>կենտրոնացում։</em></h2>
+              </div>
+              <p>Աշխատանքային միջավայր՝ հստակ կառուցվածքով, բնական լուսավորությամբ և հանգիստ նյութականությամբ։</p>
+            </div>
+            <div class="showcase-gallery__heading">
+              <span class="eyebrow">ՇԱՊԻԿ · ՆԵՐՔԻՆ ՏԵՍՔԵՐ</span>
+              <span>Սեղմեք՝ մնացած 8 պատկերները բացելու համար</span>
+            </div>
+            <div class="showcase-grid showcase-grid--interior" id="interior-gallery" data-gallery-grid="interior"></div>
+          </div>
+        </section>
+
       <section class="approach section-pad" id="approach" aria-labelledby="approach-title">
         <div class="page-shell approach__grid">
-          <div class="section-marker" data-reveal><span>01</span><span>ՄՈՏԵՑՈՒՄ</span></div>
+          <div class="section-marker" data-reveal><span>05</span><span>ՄՈՏԵՑՈՒՄ</span></div>
           <div class="approach__copy" data-reveal>
             <p class="eyebrow">ՁԵՎ · ՆՅՈՒԹ · ԼՈՒՅՍ</p>
             <h2 id="approach-title">Ամեն լուծում սկսվում է <em>լսելուց։</em></h2>
@@ -99,7 +194,7 @@
               alt="Բնակելի տարածքի լուսավոր հյուրասենյակի ինտերիեր"
               loading="lazy"
             />
-            <figcaption><span>01 / 05</span><span>Հյուրասենյակի ինտերիեր</span></figcaption>
+            <figcaption><span>05 / 08</span><span>Հյուրասենյակի ինտերիեր</span></figcaption>
           </figure>
         </div>
       </section>
@@ -108,7 +203,7 @@
         <div class="page-shell">
           <div class="before-after__heading" data-reveal>
             <div>
-              <div class="section-marker"><span>02</span><span>ՄԻՆՉԵՎ ԵՎ ՀԵՏՈ</span></div>
+              <div class="section-marker"><span>05</span><span>ՄԻՆՉԵՎ ԵՎ ՀԵՏՈ</span></div>
               <h2 id="before-after-title">Տարածքը՝ փոփոխության <em>երկու փուլում։</em></h2>
             </div>
             <p>Քաշեք բաժանարար գիծը կամ օգտագործեք ստեղնաշարի սլաքները՝ նույն սենյակը երկու վիճակով դիտելու համար։</p>
@@ -152,7 +247,7 @@
       <section class="services section-pad" id="services" aria-labelledby="services-title">
         <div class="page-shell">
           <div class="section-heading" data-reveal>
-            <div class="section-marker"><span>03</span><span>ԾԱՌԱՅՈՒԹՅՈՒՆՆԵՐ</span></div>
+            <div class="section-marker"><span>06</span><span>ԾԱՌԱՅՈՒԹՅՈՒՆՆԵՐ</span></div>
             <h2 id="services-title">Մտահղացումից<br />մինչև իրականացում</h2>
             <p>Համակարգված աշխատանք՝ մեկ գաղափարի շուրջ, ճարտարապետական հայեցակարգից մինչև տեղում վերահսկողություն։</p>
           </div>
@@ -201,7 +296,7 @@
         <div class="page-shell">
           <div class="portfolio__heading" data-reveal>
             <div>
-              <div class="section-marker"><span>04</span><span>ԸՆՏՐՎԱԾ ԱՇԽԱՏԱՆՔՆԵՐ</span></div>
+              <div class="section-marker"><span>07</span><span>ԸՆՏՐՎԱԾ ԱՇԽԱՏԱՆՔՆԵՐ</span></div>
               <h2 id="portfolio-title">Տարբեր մասշտաբներ,<br /><em>նույն ուշադրությունը։</em></h2>
             </div>
             <p>Յուրաքանչյուր նախագիծ սկսվում է իր միջավայրից և ավարտվում՝ մանրուքների նկատմամբ հետևողականությամբ։</p>
@@ -253,7 +348,7 @@
       <section class="contact section-pad" id="contact" aria-labelledby="contact-title">
         <div class="page-shell contact__grid">
           <div class="contact__intro" data-reveal>
-            <div class="section-marker"><span>05</span><span>ԿԱՊ</span></div>
+            <div class="section-marker"><span>08</span><span>ԿԱՊ</span></div>
             <h2 id="contact-title">Սկսենք<br /><em>զրույցից։</em></h2>
             <p>Նկարագրեք ձեր գաղափարը կամ խնդիրը։ Կվերադառնանք ձեզ՝ քննարկումը շարունակելու համար։</p>
             <div class="contact-details">
@@ -290,7 +385,6 @@
           </form>
         </div>
       </section>
-    </main>
 
     <footer class="site-footer">
       <div class="page-shell footer__top">
@@ -311,6 +405,7 @@
         >axisstudi_o ↗</a>
       </div>
     </footer>
+    </main>
 
     <dialog class="gallery-dialog" id="gallery-dialog" aria-labelledby="gallery-title">
       <div class="gallery-dialog__top">

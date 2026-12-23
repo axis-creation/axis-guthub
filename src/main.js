@@ -8,6 +8,7 @@ const galleryContent = {
   homes: {
     title: "Տան ինտերիեր",
     category: "ԲՆԱԿԵԼԻ ՏԱՐԱԾՔ",
+    assetPath: "./assets/residential",
     images: [
       { src: "home-01.jpg", alt: "Բնակելի ինտերիերի հյուրասենյակ՝ բնական երանգներով" },
       { src: "home-02.jpg", alt: "Հյուրասենյակի և ճաշասենյակի համադրված տարածք" },
@@ -35,6 +36,7 @@ const galleryContent = {
   booths: {
     title: "Ցուցահանդեսային տաղավար",
     category: "ՑՈՒՑԱՀԱՆԴԵՍԱՅԻՆ ՏԱՐԱԾՔ",
+    assetPath: "./assets/booths",
     images: [
       { src: "expo-01.jpg", alt: "Տաղավարի ճակատային դիտանկյուն և բրենդային գրություն" },
       { src: "expo-02.jpg", alt: "Տաղավարի ընդհանուր տարածական տեսք" },
@@ -42,6 +44,38 @@ const galleryContent = {
       { src: "expo-04.jpg", alt: "Տաղավարի ցուցադրական պատի և նստատեղերի տեսք" },
       { src: "expo-05.jpg", alt: "Տաղավարի մոդելի և ներկայացման գոտի" },
       { src: "expo-06.jpg", alt: "Տաղավարի ամբողջական ընդհանուր դիտանկյուն" },
+    ],
+  },
+  exterior: {
+    title: "Առանձնատան արտաքին տարածք",
+    category: "ԱՐՏԱՔԻՆ ՃԱՐՏԱՐԱՊԵՏՈՒԹՅՈՒՆ",
+    assetPath: "./assets/ex/exterior",
+    cover: { src: "01.jpg", alt: "Առանձնատան ընդհանուր արտաքին տեսք և բակ" },
+    images: [
+      { src: "02.jpg", alt: "Առանձնատան ճակատը՝ բակի կողմից" },
+      { src: "03.jpg", alt: "Արտաքին տարածքի և ապակեպատ ճակատի մանրամասներ" },
+      { src: "04.jpg", alt: "Բացօթյա հանգստի գոտի՝ տան հարակից հատվածում" },
+      { src: "05.jpg", alt: "Տան մուտքային հատվածը և կայանատեղին" },
+      { src: "06.jpg", alt: "Ժամանակակից ճարտարապետական ծավալներ՝ բաց լանդշաֆտում" },
+      { src: "07.jpg", alt: "Բակի ծածկված նստատեղերի հատված" },
+      { src: "08.jpg", alt: "Ջրային գոտին և ճակատի մոտիկ դիտանկյունը" },
+      { src: "09.jpg", alt: "Առանձնատան ճակատը՝ Արարատի տեսարանով" },
+    ],
+  },
+  interior: {
+    title: "Աշխատանքային տարածքի ինտերիեր",
+    category: "ՆԵՐՔԻՆ ՃԱՐՏԱՐԱՊԵՏՈՒԹՅՈՒՆ",
+    assetPath: "./assets/ex/interior",
+    cover: { src: "01.jpg", alt: "Գրասենյակի մուտքային և սպասասրահի հատված" },
+    images: [
+      { src: "02.jpg", alt: "Հանդիպումների գոտին և աշխատանքային տարածքի ինտերիերը" },
+      { src: "03.jpg", alt: "Ապակեպատ բաժանարարներով աշխատասենյակ" },
+      { src: "04.jpg", alt: "Հանդիպումների սեղանը և ներքին հարդարումը" },
+      { src: "05.jpg", alt: "Պատուհանի մոտ կազմակերպված հանգստի հատված" },
+      { src: "06.jpg", alt: "Փայտե մակերեսների և ապակեպատ միջնապատերի համադրություն" },
+      { src: "07.jpg", alt: "Բաց աշխատանքային և քննարկումների սենյակ" },
+      { src: "08.jpg", alt: "Աշխատանքային սեղանների շարքը և լուսավորությունը" },
+      { src: "09.jpg", alt: "Պատուհանի մոտ հանգստի և նստատեղերի հատված" },
     ],
   },
 };
@@ -59,6 +93,14 @@ const galleryCategory = document.querySelector("#gallery-category");
 const galleryTitle = document.querySelector("#gallery-title");
 const reducedMotionPreference = window.matchMedia("(prefers-reduced-motion: reduce)");
 const reducedMotion = reducedMotionPreference.matches;
+const panoramaViewer = document.querySelector("[data-panorama-viewer]");
+const panoramaCanvas = panoramaViewer.querySelector("[data-panorama-canvas]");
+const panoramaImage = panoramaViewer.querySelector(".panorama-viewer__image");
+const panoramaFallback = panoramaViewer.querySelector("[data-panorama-fallback]");
+const panoramaZoomControl = document.querySelector("[data-panorama-zoom]");
+const panoramaZoomOutput = document.querySelector("#panorama-zoom-value");
+const panoramaResetButton = document.querySelector("[data-panorama-reset]");
+const panoramaStatus = document.querySelector("#panorama-status");
 let activeGallery = null;
 let activeImageIndex = 0;
 let lastGalleryTrigger = null;
@@ -70,16 +112,6 @@ document.querySelectorAll("[data-fallback-src]").forEach((image) => {
     image.src = image.dataset.fallbackSrc;
   });
 });
-
-const updateHeader = () => {
-  const darkHeader = hero.getBoundingClientRect().bottom > header.offsetHeight + 20;
-  header.classList.toggle("on-dark", darkHeader);
-  header.classList.toggle("is-scrolled", !darkHeader);
-};
-
-updateHeader();
-window.addEventListener("scroll", updateHeader, { passive: true });
-window.addEventListener("load", updateHeader, { once: true });
 
 const closeNavigation = () => {
   menuToggle.setAttribute("aria-expanded", "false");
@@ -100,6 +132,289 @@ navigationScrim.addEventListener("click", closeNavigation);
 navigation.querySelectorAll("a").forEach((link) => link.addEventListener("click", closeNavigation));
 document.addEventListener("keydown", (event) => {
   if (event.key === "Escape") closeNavigation();
+});
+
+let panoramaYaw = 0;
+let panoramaPitch = 0;
+let panoramaZoom = Number(panoramaZoomControl.value);
+let activePanoramaPointer = null;
+let panoramaPointerStartX = 0;
+let panoramaPointerStartY = 0;
+let panoramaStartYaw = 0;
+let panoramaStartPitch = 0;
+let pendingPanoramaYaw = 0;
+let pendingPanoramaPitch = 0;
+let panoramaFrame = 0;
+let panoramaGl = null;
+let panoramaProgram = null;
+let panoramaUniforms = null;
+let panoramaRendererReady = false;
+
+const clamp = (value, min, max) => Math.max(min, Math.min(value, max));
+const panoramaPitchLimit = Math.PI / 2 - 0.04;
+const panoramaFieldOfView = 75;
+
+const updateFallbackPanorama = () => {
+  const imageWidth = panoramaImage.offsetWidth * panoramaZoom;
+  const imageHeight = panoramaImage.offsetHeight * panoramaZoom;
+  const maxX = Math.max(0, (imageWidth - panoramaViewer.clientWidth) / 2);
+  const maxY = Math.max(0, (imageHeight - panoramaViewer.clientHeight) / 2);
+  const wrappedYaw = ((panoramaYaw + Math.PI) % (Math.PI * 2) + Math.PI * 2) % (Math.PI * 2) - Math.PI;
+  const x = clamp((-wrappedYaw / (Math.PI * 2)) * imageWidth, -maxX, maxX);
+  const y = clamp((panoramaPitch / Math.PI) * imageHeight, -maxY, maxY);
+  panoramaImage.style.setProperty("--pan-x", `${x}px`);
+  panoramaImage.style.setProperty("--pan-y", `${y}px`);
+  panoramaImage.style.setProperty("--zoom", panoramaZoom);
+};
+
+const resizePanoramaCanvas = () => {
+  if (!panoramaRendererReady) return;
+  const pixelRatio = Math.min(window.devicePixelRatio || 1, 2);
+  const width = Math.max(1, Math.round(panoramaViewer.clientWidth * pixelRatio));
+  const height = Math.max(1, Math.round(panoramaViewer.clientHeight * pixelRatio));
+  if (panoramaCanvas.width === width && panoramaCanvas.height === height) return;
+  panoramaCanvas.width = width;
+  panoramaCanvas.height = height;
+  panoramaGl.viewport(0, 0, width, height);
+};
+
+const renderPanorama = () => {
+  if (!panoramaRendererReady) {
+    updateFallbackPanorama();
+    return;
+  }
+  resizePanoramaCanvas();
+  panoramaGl.useProgram(panoramaProgram);
+  panoramaGl.uniform2f(panoramaUniforms.resolution, panoramaCanvas.width, panoramaCanvas.height);
+  panoramaGl.uniform1f(panoramaUniforms.yaw, panoramaYaw);
+  panoramaGl.uniform1f(panoramaUniforms.pitch, panoramaPitch);
+  panoramaGl.uniform1f(panoramaUniforms.fieldOfView, panoramaFieldOfView / panoramaZoom);
+  panoramaGl.drawArrays(panoramaGl.TRIANGLES, 0, 6);
+};
+
+const initializePanoramaRenderer = () => {
+  const gl = panoramaCanvas.getContext("webgl", { alpha: false, antialias: true });
+  if (!gl || panoramaImage.naturalWidth > gl.getParameter(gl.MAX_TEXTURE_SIZE)) return false;
+
+  const compileShader = (type, source) => {
+    const shader = gl.createShader(type);
+    if (!shader) throw new Error("Unable to allocate a panorama shader.");
+    gl.shaderSource(shader, source);
+    gl.compileShader(shader);
+    if (!gl.getShaderParameter(shader, gl.COMPILE_STATUS)) {
+      const message = gl.getShaderInfoLog(shader) || "Panorama shader compilation failed.";
+      gl.deleteShader(shader);
+      throw new Error(message);
+    }
+    return shader;
+  };
+
+  const vertexShader = compileShader(gl.VERTEX_SHADER, `
+    attribute vec2 a_position;
+    varying vec2 v_view;
+    void main() {
+      v_view = a_position;
+      gl_Position = vec4(a_position, 0.0, 1.0);
+    }
+  `);
+  const fragmentShader = compileShader(gl.FRAGMENT_SHADER, `
+    precision highp float;
+    varying vec2 v_view;
+    uniform sampler2D u_panorama;
+    uniform vec2 u_resolution;
+    uniform float u_yaw;
+    uniform float u_pitch;
+    uniform float u_field_of_view;
+    const float PI = 3.14159265358979323846;
+    void main() {
+      vec2 screen = v_view;
+      screen.x *= u_resolution.x / u_resolution.y;
+      float focal = 1.0 / tan(radians(u_field_of_view) * 0.5);
+      vec3 ray = normalize(vec3(screen.x, screen.y, focal));
+      float cp = cos(u_pitch);
+      float sp = sin(u_pitch);
+      ray = vec3(ray.x, ray.y * cp - ray.z * sp, ray.y * sp + ray.z * cp);
+      float cy = cos(u_yaw);
+      float sy = sin(u_yaw);
+      ray = vec3(ray.x * cy + ray.z * sy, ray.y, -ray.x * sy + ray.z * cy);
+      float longitude = atan(ray.x, ray.z) / (2.0 * PI) + 0.5;
+      float latitude = asin(clamp(ray.y, -1.0, 1.0)) / PI + 0.5;
+      gl_FragColor = texture2D(u_panorama, vec2(fract(longitude), clamp(latitude, 0.0, 1.0)));
+    }
+  `);
+  const program = gl.createProgram();
+  if (!program) throw new Error("Unable to allocate the panorama program.");
+  gl.attachShader(program, vertexShader);
+  gl.attachShader(program, fragmentShader);
+  gl.linkProgram(program);
+  gl.deleteShader(vertexShader);
+  gl.deleteShader(fragmentShader);
+  if (!gl.getProgramParameter(program, gl.LINK_STATUS)) {
+    throw new Error(gl.getProgramInfoLog(program) || "Panorama program linking failed.");
+  }
+
+  const position = gl.getAttribLocation(program, "a_position");
+  const uniforms = {
+    resolution: gl.getUniformLocation(program, "u_resolution"),
+    yaw: gl.getUniformLocation(program, "u_yaw"),
+    pitch: gl.getUniformLocation(program, "u_pitch"),
+    fieldOfView: gl.getUniformLocation(program, "u_field_of_view"),
+  };
+  const buffer = gl.createBuffer();
+  const texture = gl.createTexture();
+  if (position < 0 || !buffer || !texture || Object.values(uniforms).some((uniform) => !uniform)) {
+    throw new Error("Panorama renderer resources could not be initialized.");
+  }
+
+  gl.useProgram(program);
+  gl.bindBuffer(gl.ARRAY_BUFFER, buffer);
+  gl.bufferData(
+    gl.ARRAY_BUFFER,
+    new Float32Array([-1, -1, 1, -1, -1, 1, -1, 1, 1, -1, 1, 1]),
+    gl.STATIC_DRAW,
+  );
+  gl.enableVertexAttribArray(position);
+  gl.vertexAttribPointer(position, 2, gl.FLOAT, false, 0, 0);
+  gl.activeTexture(gl.TEXTURE0);
+  gl.bindTexture(gl.TEXTURE_2D, texture);
+  gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, true);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+  gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, panoramaImage);
+  gl.uniform1i(gl.getUniformLocation(program, "u_panorama"), 0);
+
+  panoramaGl = gl;
+  panoramaProgram = program;
+  panoramaUniforms = uniforms;
+  panoramaRendererReady = true;
+  panoramaViewer.dataset.renderer = "webgl";
+  return true;
+};
+
+const setPanoramaView = (yaw = panoramaYaw, pitch = panoramaPitch, zoom = panoramaZoom) => {
+  panoramaZoom = Math.max(
+    Number(panoramaZoomControl.min),
+    Math.min(zoom, Number(panoramaZoomControl.max)),
+  );
+  panoramaYaw = ((yaw + Math.PI) % (Math.PI * 2) + Math.PI * 2) % (Math.PI * 2) - Math.PI;
+  panoramaPitch = clamp(pitch, -panoramaPitchLimit, panoramaPitchLimit);
+  renderPanorama();
+  panoramaZoomControl.value = panoramaZoom.toFixed(1);
+  panoramaZoomControl.setAttribute("aria-valuetext", `Մոտեցում՝ ${panoramaZoom.toFixed(1)}×`);
+  panoramaZoomOutput.textContent = `${panoramaZoom.toFixed(1).replace(/\.0$/, "")}×`;
+};
+
+const showPanoramaFallback = () => {
+  panoramaViewer.dataset.imageState = "error";
+  panoramaViewer.dataset.renderer = "image";
+  panoramaImage.hidden = true;
+  panoramaFallback.hidden = false;
+  panoramaZoomControl.disabled = true;
+  panoramaStatus.textContent = "Տեղական համայնապատկերը չբեռնվեց։";
+};
+
+const handlePanoramaImageLoad = () => {
+  delete panoramaViewer.dataset.imageState;
+  panoramaFallback.hidden = true;
+  panoramaStatus.textContent = "";
+  try {
+    initializePanoramaRenderer();
+  } catch (error) {
+    panoramaViewer.dataset.renderer = "image";
+    console.error("Panorama WebGL setup failed; using the local image fallback.", error);
+  }
+  setPanoramaView();
+};
+
+panoramaImage.addEventListener("load", handlePanoramaImageLoad);
+panoramaImage.addEventListener("error", showPanoramaFallback);
+if (panoramaImage.complete) {
+  if (panoramaImage.naturalWidth) handlePanoramaImageLoad();
+  else showPanoramaFallback();
+}
+
+panoramaZoomControl.addEventListener("input", () => {
+  setPanoramaView(panoramaYaw, panoramaPitch, Number(panoramaZoomControl.value));
+});
+
+panoramaResetButton.addEventListener("click", () => {
+  setPanoramaView(0, 0, 1);
+  panoramaStatus.textContent = "Տեսքը վերականգնված է։";
+  panoramaViewer.focus({ preventScroll: true });
+});
+
+panoramaViewer.addEventListener("pointerdown", (event) => {
+  if (!event.isPrimary || (event.pointerType === "mouse" && event.button !== 0)) return;
+  activePanoramaPointer = event.pointerId;
+  panoramaPointerStartX = event.clientX;
+  panoramaPointerStartY = event.clientY;
+  panoramaStartYaw = panoramaYaw;
+  panoramaStartPitch = panoramaPitch;
+  panoramaViewer.classList.add("is-dragging");
+  panoramaViewer.setPointerCapture(event.pointerId);
+  panoramaViewer.focus({ preventScroll: true });
+});
+
+panoramaViewer.addEventListener("pointermove", (event) => {
+  if (event.pointerId !== activePanoramaPointer) return;
+  pendingPanoramaYaw = panoramaStartYaw - ((event.clientX - panoramaPointerStartX) / panoramaViewer.clientWidth) * Math.PI * 2;
+  pendingPanoramaPitch = panoramaStartPitch + ((event.clientY - panoramaPointerStartY) / panoramaViewer.clientHeight) * Math.PI;
+  if (panoramaFrame) return;
+  panoramaFrame = window.requestAnimationFrame(() => {
+    panoramaFrame = 0;
+    setPanoramaView(pendingPanoramaYaw, pendingPanoramaPitch);
+  });
+});
+
+const finishPanoramaPointer = (event) => {
+  if (event.pointerId !== activePanoramaPointer) return;
+  activePanoramaPointer = null;
+  panoramaViewer.classList.remove("is-dragging");
+};
+
+panoramaViewer.addEventListener("pointerup", finishPanoramaPointer);
+panoramaViewer.addEventListener("pointercancel", finishPanoramaPointer);
+panoramaViewer.addEventListener("lostpointercapture", finishPanoramaPointer);
+
+panoramaViewer.addEventListener("keydown", (event) => {
+  const step = 0.08;
+  let nextYaw = panoramaYaw;
+  let nextPitch = panoramaPitch;
+  if (event.key === "ArrowLeft") nextYaw -= step;
+  else if (event.key === "ArrowRight") nextYaw += step;
+  else if (event.key === "ArrowUp") nextPitch += step;
+  else if (event.key === "ArrowDown") nextPitch -= step;
+  else if (event.key === "Home") {
+    setPanoramaView(0, 0, 1);
+    panoramaStatus.textContent = "Տեսքը վերականգնված է։";
+    event.preventDefault();
+    return;
+  } else if (event.key === "+" || event.key === "=") {
+    setPanoramaView(panoramaYaw, panoramaPitch, panoramaZoom + 0.1);
+    event.preventDefault();
+    return;
+  } else if (event.key === "-") {
+    setPanoramaView(panoramaYaw, panoramaPitch, panoramaZoom - 0.1);
+    event.preventDefault();
+    return;
+  } else return;
+
+  event.preventDefault();
+  setPanoramaView(nextYaw, nextPitch);
+});
+
+window.addEventListener("resize", () => {
+  setPanoramaView();
+}, { passive: true });
+
+panoramaCanvas.addEventListener("webglcontextlost", (event) => {
+  event.preventDefault();
+  panoramaRendererReady = false;
+  panoramaViewer.dataset.renderer = "image";
+  panoramaStatus.textContent = "Պահուստային տեղական ցուցադրումն ակտիվ է։";
+  updateFallbackPanorama();
 });
 
 const comparisonControl = document.querySelector("#comparison-control");
@@ -562,12 +877,38 @@ document.querySelectorAll(".filter-button").forEach((button) => {
 
 const showGalleryImage = () => {
   const image = activeGallery.images[activeImageIndex];
-  const assetFolder = activeGallery === galleryContent.homes ? "residential" : "booths";
-  galleryImage.src = `./assets/${assetFolder}/${image.src}`;
+  galleryImage.src = `${activeGallery.assetPath}/${image.src}`;
   galleryImage.alt = image.alt;
   galleryCaption.textContent = image.alt;
   galleryCounter.textContent = `${String(activeImageIndex + 1).padStart(2, "0")} / ${String(activeGallery.images.length).padStart(2, "0")}`;
 };
+
+const renderShowcaseGallery = (galleryKey) => {
+  const gallery = galleryContent[galleryKey];
+  const container = document.querySelector(`[data-gallery-grid="${galleryKey}"]`);
+  const trigger = document.createElement("button");
+  trigger.className = "showcase-card";
+  trigger.type = "button";
+  trigger.dataset.openGallery = galleryKey;
+  trigger.setAttribute("aria-label", `Բացել պատկերաշարը՝ ${gallery.images.length} պատկերով`);
+
+  const imageElement = document.createElement("img");
+  imageElement.src = `${gallery.assetPath}/${gallery.cover.src}`;
+  imageElement.alt = gallery.cover.alt;
+  imageElement.loading = "lazy";
+  imageElement.decoding = "async";
+
+  const imageIndex = document.createElement("span");
+  imageIndex.className = "showcase-card__index";
+  imageIndex.setAttribute("aria-hidden", "true");
+  imageIndex.textContent = `ԲԱՑԵԼ ՊԱՏԿԵՐԱՇԱՐԸ · ${String(gallery.images.length).padStart(2, "0")}`;
+
+  trigger.append(imageElement, imageIndex);
+  container.append(trigger);
+};
+
+renderShowcaseGallery("exterior");
+renderShowcaseGallery("interior");
 
 const openGallery = (galleryKey, trigger) => {
   activeGallery = galleryContent[galleryKey];
@@ -597,6 +938,7 @@ document.querySelector(".gallery-control--next").addEventListener("click", () =>
 });
 
 document.querySelector(".gallery-dialog__close").addEventListener("click", () => galleryDialog.close());
+galleryDialog.addEventListener("cancel", () => galleryDialog.close());
 galleryDialog.addEventListener("click", (event) => {
   if (event.target === galleryDialog) galleryDialog.close();
 });
@@ -676,8 +1018,9 @@ const cursorMedia = window.matchMedia("(pointer: fine) and (hover: hover) and (m
 const cursor = document.querySelector(".custom-cursor");
 let customCursorTrackingReady = false;
 let pointerWithinComparison = false;
+let pointerWithinPanorama = false;
 const syncViewerCursorMode = () => {
-  const viewerActive = galleryDialog.open || pointerWithinComparison;
+  const viewerActive = galleryDialog.open || pointerWithinComparison || pointerWithinPanorama;
   document.body.classList.toggle("native-viewer-cursor", viewerActive);
   document.body.classList.toggle(
     "has-custom-cursor",
@@ -705,6 +1048,15 @@ const finishComparisonPointerInteraction = () => {
 };
 comparisonControl.addEventListener("pointerup", finishComparisonPointerInteraction);
 comparisonControl.addEventListener("pointercancel", finishComparisonPointerInteraction);
+const syncPanoramaPointerMode = () => {
+  pointerWithinPanorama = activePanoramaPointer !== null || panoramaViewer.matches(":hover");
+  syncViewerCursorMode();
+};
+panoramaViewer.addEventListener("pointerenter", syncPanoramaPointerMode);
+panoramaViewer.addEventListener("pointerleave", syncPanoramaPointerMode);
+panoramaViewer.addEventListener("pointerdown", syncPanoramaPointerMode);
+panoramaViewer.addEventListener("pointerup", syncPanoramaPointerMode);
+panoramaViewer.addEventListener("pointercancel", syncPanoramaPointerMode);
 cursorMedia.addEventListener("change", syncViewerCursorMode);
 reducedMotionPreference.addEventListener("change", syncViewerCursorMode);
 if (cursorMedia.matches && !reducedMotion) {
