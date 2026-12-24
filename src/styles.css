@@ -2282,3 +2282,52 @@ h2 em {
     transition-duration: 0.01ms !important;
   }
 }
+@media (max-width: 768px) {
+  .showcase-grid {
+    max-width: none !important;
+    gap: 18px !important;
+  }
+
+  .showcase-card {
+    aspect-ratio: 4 / 3 !important;
+  }
+
+  .panorama-viewer {
+    aspect-ratio: 4 / 3 !important;
+    min-height: 260px !important;
+  }
+
+  .panorama-viewer__hint {
+    display: none !important;
+  }
+
+  .project-grid {
+    grid-template-columns: 1fr !important;
+    gap: 32px !important;
+  }
+
+  .project-card--residential .project-card__visual,
+  .project-card--booth .project-card__visual {
+    height: auto !important;
+    aspect-ratio: 4 / 3 !important;
+  }
+
+  .project-card--booth {
+    margin-top: 0 !important;
+  }
+
+  .robot-companion {
+    right: 10px !important;
+    bottom: calc(10px + env(safe-area-inset-bottom, 0px)) !important;
+    width: 60px !important;
+    height: 116px !important;
+  }
+}
+
+@media (max-width: 640px) {
+  .robot-companion {
+    width: 56px !important;
+    height: 108px !important;
+  }
+}
+
